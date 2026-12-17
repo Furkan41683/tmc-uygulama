@@ -8,9 +8,16 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="img/icon-192.png">
 <link rel="apple-touch-icon" href="img/icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Sofia+Sans+Condensed:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
+/* Yazı tipleri uygulamanın içinde (fonts/, OFL lisansı yanında); internetsiz de çalışır */
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:400 600;font-display:swap;src:url(fonts/plex-cyrillic-ext.woff2) format('woff2');unicode-range:U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F}
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:400 600;font-display:swap;src:url(fonts/plex-cyrillic.woff2) format('woff2');unicode-range:U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116}
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:400 600;font-display:swap;src:url(fonts/plex-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:400 600;font-display:swap;src:url(fonts/plex-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Sofia Sans Condensed';font-style:normal;font-weight:600 800;font-display:swap;src:url(fonts/sofia-cyrillic-ext.woff2) format('woff2');unicode-range:U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F}
+@font-face{font-family:'Sofia Sans Condensed';font-style:normal;font-weight:600 800;font-display:swap;src:url(fonts/sofia-cyrillic.woff2) format('woff2');unicode-range:U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116}
+@font-face{font-family:'Sofia Sans Condensed';font-style:normal;font-weight:600 800;font-display:swap;src:url(fonts/sofia-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'Sofia Sans Condensed';font-style:normal;font-weight:600 800;font-display:swap;src:url(fonts/sofia-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
 :root{
   --navy:#0f2a4a; --navy2:#1d3a5e; --line:#2a4566; --sun:#f5b301; --brick:#a53d2e;
   --slate:#4b5f77; --mist:#eceef1; --wash:#fff4d6; --rule:#dbdfe4; --ink:#14110f; --ok:#2f6b3a;
@@ -21,6 +28,10 @@ html,body{margin:0;background:#dfe3e8}
 body{font:15px/1.5 var(--body);color:var(--ink);-webkit-text-size-adjust:100%}
 #app{max-width:480px;min-height:100vh;margin:0 auto;background:#fff;display:flex;flex-direction:column}
 button{font:inherit;color:inherit;cursor:pointer}
+/* Uzun basınca sözlük açılmasın: kontroller, başlıklar, listeler, kelime satırları ve alıştırmalar seçilemez; kural metni, diyalog ve okuma metni seçilebilir kalır */
+button,h1,h2,h3,.tabs,.hdr,.item,.item *,.row,.row *,.pr,.pr *,footer,footer *,.kk,.kk *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.kw{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+.row .kw,.pr .kw,.kk .kw{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 :focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .hdr{background:var(--navy);color:#fff;padding:16px 20px;border-bottom:4px solid var(--sun);display:flex;flex-direction:column;gap:14px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -148,12 +159,23 @@ footer .btn.p,footer .btn.y{flex:1}
 .intro .lang>span{color:var(--slate)}
 .intro .seg button{color:var(--navy);border-color:var(--rule)}
 .intro .seg button[aria-pressed="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
+/* Ana ekran başlığı: kaydırınca büyük blok yukarı kayar, ince şerit (logo, ad, ilerleme) kalır; yukarı kaydırınca geri açılır */
+.home .hdr{position:sticky;top:0;z-index:6;clip-path:inset(0 0 0 0);transition:clip-path .22s ease}
+.home .hdr.kapali{clip-path:inset(0 0 var(--kapat,0px) 0)}
+.home .hdr>:not(.top){transition:transform .22s ease,opacity .22s ease}
+.home .hdr.kapali>:not(.top){transform:translateY(-24px);opacity:0}
+.home .hdr .top{padding:0 20px 10px;border-bottom:4px solid transparent;margin:0 -20px -14px;transition:border-color .22s}
+.home .hdr.kapali .top{border-bottom-color:var(--sun)}
+@media (prefers-reduced-motion:reduce){.home .hdr,.home .hdr .top,.home .hdr>:not(.top){transition:none}}
 .home h1{margin:0;font:800 34px/1 var(--disp);color:#fff}
 .home .sub{font-size:15px;color:#c9d3df;max-width:30em}
 .bar{display:grid;grid-template-columns:repeat(12,1fr);gap:4px}
 .bar div{height:8px;border-radius:2px;background:var(--line)}
 .bar div.on{background:var(--sun)}
 .lang{display:flex;flex-direction:column;gap:6px}
+.langtog{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:0;background:none;border:0;color:#fff;font-size:14px;text-align:left}
+.langtog span{font-size:14px;color:#fff}.langtog svg{flex:none;transition:transform .2s}.langtog[aria-expanded=true] svg{transform:rotate(180deg)}
+@media (prefers-reduced-motion:reduce){.langtog svg{transition:none}}
 .lang span{font-size:13px;color:#c9d3df}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg button{height:34px;padding:0 10px;border:1px solid var(--line);background:transparent;color:#fff;border-radius:8px;font-size:13px}
@@ -287,9 +309,35 @@ main{zoom:var(--z,1)}
   .check{animation:pop .5s cubic-bezier(.2,1.4,.4,1) both}
   @keyframes pop{from{transform:scale(.4);opacity:0}}
 }
+/* Giriş animasyonu: ilk açılışta "Türk" + "çe" blokları birleşir (0,9 sn), sonra logo (0,4 sn); sonraki açılışlarda yalnızca logo (0,5 sn). Dokununca biter. */
+#giris{position:fixed;inset:0;z-index:50;background:#fff;display:flex;align-items:center;justify-content:center}
+#giris .gw{display:flex;position:absolute;font:800 56px/1 var(--disp);animation:gGit .12s ease-in .78s forwards}
+#giris .gw span{padding:12px 16px;white-space:pre}
+#giris .gw .r{background:var(--navy);color:#fff;border-radius:10px 0 0 10px;animation:gSol .55s cubic-bezier(.2,.8,.2,1) both}
+#giris .gw .s{background:var(--sun);color:var(--navy);border-radius:0 10px 10px 0;animation:gSag .55s cubic-bezier(.2,.8,.2,1) both}
+#giris .gl{position:absolute;display:flex;flex-direction:column;align-items:center;gap:12px;opacity:0;font:800 30px/1 var(--disp);color:var(--navy)}
+#giris .gl img{width:84px;height:84px}
+#giris.ilk .gl{animation:gGel .4s ease-out .9s forwards}
+#giris.ilk{animation:gKapa .12s ease-in 1.28s forwards}
+#giris.kisa .gw{display:none}
+#giris.kisa .gl{animation:gKisa .5s ease both}
+@keyframes gSol{from{transform:translateX(-70vw);opacity:0}to{transform:none;opacity:1}}
+@keyframes gSag{from{transform:translateX(70vw);opacity:0}to{transform:none;opacity:1}}
+@keyframes gGit{to{opacity:0}}
+@keyframes gGel{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes gKapa{to{opacity:0}}
+@keyframes gKisa{0%{opacity:0}25%,70%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#giris{display:none}}
 </style>
 </head>
 <body>
+<div id="giris" aria-hidden="true"><div class="gw"><span class="r">Türk</span><span class="s">çe</span></div><div class="gl"><img src="img/logo.png" alt=""><span>Turkish Master Class</span></div></div>
+<script>(function(){var g=document.getElementById('giris'),ilk=true;try{ilk=!localStorage.getItem('tmc_giris');if(ilk)localStorage.setItem('tmc_giris','1')}catch(e){}
+var K=window.TMC_GIRIS={ilk:ilk,bas:performance.now(),bit:0};
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){g.remove();K.bit=K.bas;return}
+g.className=ilk?'ilk':'kisa';
+function son(){if(!g.parentNode)return;g.remove();K.bit=performance.now()}
+g.addEventListener('pointerdown',son);setTimeout(son,ilk?1400:500)})()</script>
 <div id="app"></div>
 <script src="data.js"></script>
 <script src="data-en.js"></script>
@@ -369,6 +417,9 @@ dilAyarla();boyut();
 const adimlar=l=>[0,1,4,2,3].filter(i=>(i!==2||l.dialog.some(d=>d.tr))&&(i!==4||!!(window.ALISTIRMA&&ALISTIRMA[l.no])));
 const LANGS=['ru','ky','kk','uz','en'];
 let st={view:store.get('intro',0)?'home':'intro',l:0,step:0,ans:{}};
+// Geri tuşu (History API): geçmiş derinliği = ders içinde adım sırası + 1 (ana ekran 0). Ekran değişince render() derinliği eşitler.
+let cur=0, sessiz=0;
+history.replaceState({n:0},'');
 const done=()=>store.get('done',{});
 const GECME=4, SORU=5;
 const gecti=no=>!!(done()[no]&&done()[no].pass);
@@ -486,7 +537,7 @@ function tk(metin,no){
   }
   return h+esc(String(metin).slice(son));
 }
-let kkGeri=null;
+let kkGeri=null, kkPush=false;
 const kkNo=()=>st.view==='okuma'?OKU()[st.o].sonra:D[st.l].no;
 function kkAc(k,btn){
   const e=kkHarita(kkNo()).m.get(k); if(!e) return;
@@ -500,8 +551,10 @@ function kkAc(k,btn){
     ${e.kalip||nl.length?`<div class="kkn">${e.kalip?`<span>${T.kalip}</span>`:''}${nl.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}
     <button class="btn o kkx" data-kkx="1">${T.close}</button></div>`;
   document.body.appendChild(w); w.querySelector('.kkx').focus();
+  history.pushState({n:cur,k:1},''); kkPush=true; // geri tuşu kartı kapatır
 }
 function kkKapat(yavas){const w=document.getElementById('kk');if(!w)return;
+  if(kkPush){kkPush=false;sessiz++;history.go(-1)}
   const geri=kkGeri;kkGeri=null;w.id='';
   const bitir=()=>{w.remove();if(geri&&document.body.contains(geri))geri.focus()};
   if(yavas&&!matchMedia('(prefers-reduced-motion: reduce)').matches){w.querySelector('.kk').classList.add('git');w.querySelector('.kk-bg').style.opacity=0;setTimeout(bitir,200)}else bitir()}
@@ -568,11 +621,22 @@ function practice(l){
     // ay: "ayrı kelime" modu (değil): tuğlalar birleşmez ama soru işareti eklenmez; ipuçları q.h kurallarından gelir.
     const mod=(A.mod||{})[tur], pc=mod==='parca', ay=mod==='ayri', ara=pc||ay, ekAd=pc?T.parc:ay?T.form:T.ek;
     const dogru=q.o[0], yan=d.yan, vurgu=!ay&&(tur==='a2'||q.ip);
+    // d/t dersi (alistirma.js'te "ipucu" varsa): ünsüz ipucu ünlü ipucundan önce; kural ve yazılar içerikten
+    let dt=null;
+    if(A.ipucu&&yan&&!d.ok){
+      const ek=x=>x.replace(/^'/,''), sert=/[fstkçşhp]$/i.test(q.k), sesli=/[aeıioöuü]$/i.test(q.k), H=A.ipucu, dl=en()?'en':'ru', yz=k=>H[k][dl].replace('{k}',q.k);
+      if(ek(yan)[0]==='y'&&ek(dogru)[0]!=='y') dt={t:H.y[dl]};
+      else if(ek(yan)[0]==='d'&&ek(dogru)[0]==='t'&&sert) dt={t:yz('sert'),son:1};
+      else if(ek(yan)[0]==='t'&&ek(dogru)[0]==='d'&&sesli) dt={t:yz('unlu'),son:1};
+      else if(ek(yan)[1]!==ek(dogru)[1]) dt={t:T.ipSesli(q.k),unlu:1};
+      else dt={t:''};
+    }
+    const sonHarf=k=>esc(k.slice(0,-1))+'<mark>'+esc(k.slice(-1))+'</mark>';
     let h=`<p class="say" aria-live="polite">${T.soru(d.i+1,n)}</p>`;
     if(tur==='a1') h+=`<p class="yon">${(pc?T.a1yP:ay?T.a1yA:T.a1y)(en()?q.en:q.ru)}</p>`;
     else h+=`<p class="yon">${pc?T.a2yP:ay?T.a2yA:T.a2y}</p><div><button class="btn o" data-prd="1">${IC_PLAY} ${d.dinle?T.dinle2:T.dinle1}</button></div>`;
     const tuglaS=`<span class="s"><span class="sr">${ekAd}: </span>${esc(dogru)}</span>`;
-    h+=`<div class="tug${ara?' pc':''}" lang="tr"><span class="r"><span class="sr">${T.kok}: </span>${vurgu&&yan&&!d.ok?sonUnlu(q.k):esc(q.k)}</span>${d.ok?(pc?`<span class="grp">${tuglaS}<span class="qm" aria-hidden="true">?</span></span>`:tuglaS):`<span class="bos"><span class="sr">${pc?T.bosP:ay?T.bosF:T.bos}</span>_</span>`}</div>`;
+    h+=`<div class="tug${ara?' pc':''}" lang="tr"><span class="r"><span class="sr">${T.kok}: </span>${dt?(dt.son?sonHarf(q.k):dt.unlu?sonUnlu(q.k):esc(q.k)):vurgu&&yan&&!d.ok?sonUnlu(q.k):esc(q.k)}</span>${d.ok?(pc?`<span class="grp">${tuglaS}<span class="qm" aria-hidden="true">?</span></span>`:tuglaS):`<span class="bos"><span class="sr">${pc?T.bosP:ay?T.bosF:T.bos}</span>_</span>`}</div>`;
     if(d.ok){
       const cumle=pc?`${q.k} ${dogru}?`:q.w, sp=cumle.lastIndexOf(' '), bas=sp>0?cumle.slice(0,sp+1):'', son=cumle.slice(sp+1);
       const an=q.an?q.an[en()?'en':'ru']:(ara&&tur==='a1'?'':anlamBul(l,q.w));
@@ -583,6 +647,7 @@ function practice(l){
         let ip='';
         const kural=ay?(q.h||[]).find(k=>k.d?yan!==dogru:k.o.includes(yan)):null;
         if(kural){ip=kural[en()?'en':'ru']}
+        else if(dt){ip=dt.t}
         else if(vurgu){const sesliBit=/[aeıioöuü]$/i.test(q.k);ip=sesliBit&&dogru.startsWith('y')&&!yan.startsWith('y')?T.ipY(q.k):T.ipSesli(q.k)}
         h+=`<p class="geri" aria-live="polite">${T.tekrar}${ip?' '+(kural?turkce(ip):esc(ip)):''}</p>`;
       }
@@ -624,7 +689,8 @@ function homeView(){
     <h1>${T.hTitle}</h1>
     <p class="sub">${T.hSub}</p>
     <div class="bar" role="img" aria-label="${T.barL(n,N)}">${D.map(l=>`<div class="${gecti(l.no)?'on':''}"></div>`).join('')}</div>
-    <div class="lang"><span>${T.native}</span><div class="seg">${LANGS.map(k=>`<button data-lang="${k}" aria-pressed="${k===lang}">${T.sub[k]}</button>`).join('')}</div></div>
+    <div class="lang">${(()=>{const ac=st.dilAcik===undefined?store.get('lang',null)===null:st.dilAcik;
+      return `<button class="langtog" data-dilac="1" aria-expanded="${ac}"><span>${T.native}: ${T.sub[lang]}</span><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>`+(ac?`<div class="seg">${LANGS.map(k=>`<button data-lang="${k}" aria-pressed="${k===lang}">${T.sub[k]}</button>`).join('')}</div>`:'')})()}</div>
   </header><main><h2>${T.course}</h2><div class="list">${D.map((l,i)=>{const r=d[l.no];
     const ps=r&&r.pass;
     return `<button class="item ${ps?'done':''}" data-open="${i}"><span class="n">${two(l.no)}</span><span><span class="h">${l.title}</span><span class="o">${l.outcome}</span></span>${r?(ps?`<span class="st">${T.ofOk(r.best||r.s,r.t)}</span>`:`<span class="st tekrar">${T.review}</span>`):''}</button>`+okKart(l.no)}).join('')}</div>
@@ -687,6 +753,19 @@ function konfeti(){
     P.forEach(p=>{p.vy+=.28;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;x.save();x.globalAlpha=Math.max(0,1-Math.max(0,g-1.8)/1);x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore()});
     if(g<2.8)requestAnimationFrame(ciz);else c.remove()})(t0);
 }
+function hedefD(){const v=st.view;if(v==='home')return 0;if(v==='intro')return st.geri?1:0;if(v==='okuma')return 1;if(v==='lesson')return adimlar(D[st.l]).indexOf(st.step)+1;return cur}
+function senk(){const h=hedefD();
+  if(h>cur){for(let i=cur+1;i<=h;i++)history.pushState({n:i},'');cur=h}
+  else if(h<cur){const f=cur-h;cur=h;sessiz++;history.go(-f)}}
+addEventListener('popstate',e=>{
+  if(sessiz>0){sessiz--;return}
+  const t=(e.state&&e.state.n)||0;
+  if(kkPush&&document.getElementById('kk')){kkPush=false;cur=t;kkKapat(1);return}
+  cur=t;
+  if(st.view==='lesson'){if(t<1)st.view='home';else{const A=adimlar(D[st.l]);st.step=A[Math.min(t,A.length)-1]}render();return}
+  if(st.view==='okuma'||st.view==='end'){st.view='home';render();return}
+  if(st.view==='intro'&&t<1&&st.geri){st.view='home';render()}
+});
 function render(){
   stop(); dilAyarla(); kkKapat();
   if(st.view==='lesson')onyukle(D[st.l]);
@@ -695,14 +774,25 @@ function render(){
   if(st.view==='end'&&st.son&&!st.son.kutlandi){st.son.kutlandi=1;if(st.son.ok>=GECME)konfeti()}
   if(store.get('ipucu',0)<3){const k=app.querySelector('main .kw');if(k)k.classList.add('nabiz')}
   window.scrollTo(0,0);
+  baslikOlc();
+  senk();
 }
+// Ana ekran başlığı: aşağı kaydırınca kapanır, yukarı kaydırınca açılır (yalnızca ana ekranda)
+let sonY=0, kRaf=0;
+function baslikOlc(){const h=app.querySelector('.home .hdr');if(!h)return;h.classList.remove('kapali');sonY=window.scrollY;
+  const top=h.querySelector('.top'), serit=16+top.offsetHeight+14;h.style.setProperty('--kapat',Math.max(0,h.offsetHeight-serit)+'px')}
+addEventListener('scroll',()=>{if(kRaf)return;kRaf=requestAnimationFrame(()=>{kRaf=0;
+  const h=app.querySelector('.home .hdr');if(!h)return;const y=window.scrollY,dy=y-sonY;
+  if(y<=8)h.classList.remove('kapali');else if(dy>6&&y>60)h.classList.add('kapali');else if(dy<-6)h.classList.remove('kapali');
+  if(Math.abs(dy)>6||y<=8)sonY=y})},{passive:true});
+addEventListener('resize',baslikOlc);
 app.addEventListener('click',e=>{
   let b=e.target.closest('button')||e.target.closest('.bub.kb'); if(!b) return;
   if(b.dataset.kw){kkAc(b.dataset.kw,b);return}
   if(b.classList.contains('pi')) b=b.closest('.bub.kb');
   const l=st.view==='okuma'?okL():D[st.l];
   if(b.dataset.go==='home'){store.set('intro',1);st.view='home';render();return}
-  if(b.dataset.intro){st={view:'intro',adim:0,l:0,step:0,ans:{}};render();return}
+  if(b.dataset.intro){st={view:'intro',adim:0,l:0,step:0,ans:{},geri:1};render();return}
   if(b.dataset.ileri!==undefined){st.adim=+b.dataset.ileri;render();return}
   if(b.dataset.start){store.set('intro',1);st={view:'lesson',l:0,step:0,ans:{}};render();return}
   if(b.dataset.oku!==undefined){st={view:'okuma',o:+b.dataset.oku,l:0,step:0,ans:{}};render();return}
@@ -711,7 +801,8 @@ app.addEventListener('click',e=>{
   if(b.dataset.open!==undefined){st={view:'lesson',l:+b.dataset.open,step:0,ans:{}};render();return}
   if(b.dataset.retest){st={view:'lesson',l:st.l,step:3,ans:{}};render();return}
   if(b.dataset.rule){st={view:'lesson',l:st.l,step:0,ans:{}};render();return}
-  if(b.dataset.lang){store.set('lang',b.dataset.lang);if(st.view!=='intro')st.qs=null;render();return}
+  if(b.dataset.dilac){st.dilAcik=!(st.dilAcik===undefined?store.get('lang',null)===null:st.dilAcik);const y=window.scrollY;render();window.scrollTo(0,y);return}
+  if(b.dataset.lang){store.set('lang',b.dataset.lang);if(st.view!=='intro')st.qs=null;if(st.view==='home')st.dilAcik=false;render();return}
   if(b.dataset.boy){const i=Math.max(0,Math.min(BOY.length-1,boyut()+ +b.dataset.boy));store.set('boyut',i);boyut();const y=window.scrollY;render();window.scrollTo(0,y);return}
   if(b.dataset.step!==undefined){st.step=+b.dataset.step;render();return}
   if(b.dataset.repeat){st={view:'lesson',l:st.l,step:1,ans:{}};render();return}
