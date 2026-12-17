@@ -240,6 +240,7 @@ footer .btn.p,footer .btn.y{flex:1}
 .stats div{border:1px solid var(--rule);border-radius:12px;padding:12px 14px}
 .stats b{display:block;font:800 32px/1 var(--disp);color:var(--navy)}
 .stats span{font-size:13px;color:var(--slate)}
+.stats b>span[aria-hidden]{font:inherit;color:inherit}
 .tnote{background:var(--mist);border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:44px 1fr;gap:12px}
 .tnote img{width:44px;height:44px;border-radius:22px;border:2px solid var(--sun)}
 .tnote b{font-size:13px;color:var(--navy)}
@@ -266,6 +267,14 @@ main{zoom:var(--z,1)}
 @keyframes kkGit{to{transform:translateY(105%)}}
 @media (prefers-reduced-motion: reduce){.kk,.kk-bg{animation:none!important}}
 .kk{position:fixed;left:0;right:0;bottom:0;z-index:21;background:#fff;border-radius:16px 16px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(15,42,74,.18);max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:12px;zoom:var(--z,1);animation:kkBalon .55s cubic-bezier(.2,.7,.3,1)}
+.uilb{min-width:44px;height:44px;padding:0 8px;background:transparent;border:1px solid var(--line);border-radius:8px;color:#fff;font:700 13px/1 var(--body);letter-spacing:.04em;flex:none}
+.i1ust .uilb{margin-left:auto;border-color:#c9d3df}
+.sag{display:flex;align-items:center;gap:8px;min-width:0}
+.uilbas{font:700 18px/1.2 var(--disp);color:var(--navy)}
+.uilist{display:flex;flex-direction:column;gap:8px}
+.uilist button{min-height:48px;text-align:left;padding:0 14px;border:1px solid var(--rule);background:#fff;border-radius:8px;font:600 17px/1 var(--body);color:var(--navy)}
+.uilist button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.end .sub .bs{display:block;opacity:.85;margin-bottom:2px}
 .kk.git{animation:kkGit .2s ease-in forwards}
 .kkb{display:flex;flex-wrap:wrap;row-gap:8px}
 .kp{display:flex;flex-direction:column;gap:6px}
@@ -352,12 +361,31 @@ const app=document.getElementById('app');
 const store={get(k,d){try{const v=localStorage.getItem('tmc_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem('tmc_'+k,JSON.stringify(v))}catch(e){}}};
 // Telefonun dili ilk açılışta varsayılan seçimi belirler; öğrenci sonra değiştirebilir.
-const ilkDil=(()=>{const n=(navigator.language||'ru').slice(0,2).toLowerCase();return ['ru','ky','kk','uz','en'].includes(n)?n:'ru'})();
-const dil=()=>store.get('lang',ilkDil), en=()=>dil()==='en';
+// İlk açılışta telefonun bütün dil listesine bakılır (arayüz metinleri belgesi, "Dil seçimi nasıl çalışır"); kullanıcı seçince seçim önce gelir.
+// Listede tanınan ilk dil karar verir: ru: Rusça/Rusça; ky, kk, uz: Rusça arayüz, ders Rusça, ana dil o dil; en: İngilizce/İngilizce;
+// tr: Türkçe arayüz, ders listede sonra gelen ru ya da en (hiçbiri yoksa İngilizce); az, tk, tg, uk, be, hy, ka, mn: Rusça/Rusça; öteki: İngilizce/İngilizce.
+function tahmin(){
+  const L=(navigator.languages&&navigator.languages.length?[...navigator.languages]:[navigator.language||'ru']).map(x=>String(x).slice(0,2).toLowerCase());
+  for(let i=0;i<L.length;i++){const c=L[i];
+    if(c==='ru') return {uil:'ru',lang:'ru'};
+    if(['ky','kk','uz'].includes(c)) return {uil:'ru',lang:c};
+    if(c==='en') return {uil:'en',lang:'en'};
+    if(c==='tr'){const r=L.slice(i+1).find(x=>x==='ru'||x==='en');return {uil:'tr',lang:r==='ru'?'ru':'en'}}
+    if(['az','tk','tg','uk','be','hy','ka','mn'].includes(c)) return {uil:'ru',lang:'ru'};
+  }
+  return {uil:'en',lang:'en'};
+}
+const TAHMIN=tahmin();
+// Eski kayıt (yalnızca "lang" vardı: arayüz ve ders aynı dildeydi): arayüz dili aynı kalır
+if(store.get('uil',null)===null&&store.get('lang',null)!==null) store.set('uil',store.get('lang')==='en'?'en':'ru');
+const dil=()=>store.get('lang',TAHMIN.lang), en=()=>dil()==='en', uil=()=>store.get('uil',TAHMIN.uil);
 let D=window.DERSLER, M=window.MANTIK, T={};
 // Rusça yönerge: anlam cümlesi noktayla bitiyorsa nokta tırnağın içine alınmaz, tırnaktan sonra tek nokta gelir («Я не студент».);
 // soru ve ünlem işareti tırnağın içinde kalır («Ты студент?».)
 const ruT=m=>{m=String(m).trim();return /\.$/.test(m)?`«${m.slice(0,-1)}».`:`«${m}».`};
+// Sayı ekleri (arayüz metinleri belgesi, "Sayı ekleri"): iyelik ("12 dersten 3'ü") ve iyelik + belirtme ("5 sorudan en az 4'ünü"). 0 belgede yok: sıfır, ünlü uyumuyla 'ı / 'ını.
+const SAYI_IY=["'ı","'i","'si","'ü","'ü","'i","'sı","'si","'i","'u","'u","'i","'si"], SAYI_BEL=["'ını","'ini","'sini","'ünü","'ünü","'ini","'sını","'sini","'ini","'unu","'unu","'ini","'sini"];
+const sayiEk=(n,bel)=>n>=0&&n<=12?(bel?SAYI_BEL:SAYI_IY)[n]:'';
 const TR={
  ru:{steps:['Правило','Слова','Диалог','Тест','Практика'],pause:'Пауза',resume:'Продолжить',playAll:'Слушать весь',toList:'К списку уроков',lessons:'Уроки',
   lessonOf:(n,N)=>`Урок ${n} из ${N}, A1`,stepOf:(k,n)=>`Шаг ${k} из ${n}`,steps2:'Шаги урока',logic:'Логика',after:'После урока вы сможете',
@@ -378,11 +406,11 @@ const TR={
   corr:'верных ответов в тесте',withAudio:'слов и фраз со звуком',lessonsOf:(a,b)=>`${a} из ${b} уроков`,nextL:n=>`Следующий урок ${n}`,
   retest:'Пройти тест ещё раз',reread:'Перечитать правило',repeatW:n=>`Повторить слова урока ${n}`,anyway:n=>`Всё равно перейти к уроку ${n}`,
   smaller:'Меньше шрифт',larger:'Больше шрифт',close:'Закрыть',kalip:'устойчивое выражение: запомните целиком',kelime:'Слово',ipucu:'Нажмите на подчёркнутое слово, чтобы увидеть, как оно устроено и что значит.',
-  a1h:'Соберите слово',a1y:m=>`Выберите аффикс, чтобы получилось ${ruT(m)}`,a2h:'Слушайте и выбирайте',a2y:'Послушайте слово и выберите аффикс.',
+  a1h:'Соберите слово',a1y:m=>`Выберите аффикс, чтобы получилось ${m}`,a2h:'Слушайте и выбирайте',a2y:'Послушайте слово и выберите аффикс.',
   dinle1:'Послушать слово',dinle2:'Послушать ещё раз',tekrar:'Попробуйте ещё раз.',sonra:'Далее',bitti:'Готово!',soru:(a,b)=>`Вопрос ${a} из ${b}`,
   kok:'Корень',ek:'Аффикс',bos:'Место для аффикса',ipSesli:k=>`Смотрите на последнюю гласную: ${k}.`,ipY:k=>`${k} оканчивается на гласную: нужна y.`,
-  parc:'Частица',bosP:'Место для частицы',a1yP:m=>`Выберите частицу, чтобы получилось ${ruT(m)}`,form:'Форма',bosF:'Место для формы değil',a1yA:m=>`Выберите форму <i lang="tr">değil</i>, чтобы получилось ${ruT(m)}`,a2yA:'Послушайте и выберите нужную форму <i lang="tr">değil</i>.',a2yP:'Послушайте и выберите нужную форму <i lang="tr">mı</i>.',
-  okN:n=>`Чтение ${n}`,okAfter:'После текста вы сможете',cevAc:'Показать перевод',cevKapa:'Скрыть перевод',anladin:'Вы поняли текст?',title:'Turkish Master Class: турецкий по правилам'},
+  parc:'Частица',bosP:'Место для частицы',a1yP:m=>`Выберите частицу, чтобы получилось ${m}`,form:'Форма',bosF:'Место для формы değil',a1yA:m=>`Выберите форму <i lang="tr">değil</i>, чтобы получилось ${m}`,a2yA:'Послушайте и выберите нужную форму <i lang="tr">değil</i>.',a2yP:'Послушайте и выберите нужную форму <i lang="tr">mı</i>.',
+  uilT:'Язык интерфейса',nativeText2:'',okN:n=>`Чтение ${n}`,okAfter:'После текста вы сможете',cevAc:'Показать перевод',cevKapa:'Скрыть перевод',anladin:'Вы поняли текст?',title:'Turkish Master Class: турецкий по правилам'},
  en:{steps:['Rule','Words','Dialogue','Test','Practice'],pause:'Pause',resume:'Resume',playAll:'Play all',toList:'Back to lessons',lessons:'Lessons',
   lessonOf:(n,N)=>`Lesson ${n} of ${N}, A1`,stepOf:(k,n)=>`Step ${k} of ${n}`,steps2:'Lesson steps',logic:'Logic',after:'After this lesson you can',
   forYou:'For English speakers',turkNote:'',
@@ -402,14 +430,44 @@ const TR={
   corr:'correct answers',withAudio:'words and phrases with audio',lessonsOf:(a,b)=>`${a} of ${b} lessons`,nextL:n=>`Next: lesson ${n}`,
   retest:'Take the test again',reread:'Read the rule again',repeatW:n=>`Review the words of lesson ${n}`,anyway:n=>`Go to lesson ${n} anyway`,
   smaller:'Smaller text',larger:'Larger text',close:'Close',kalip:'fixed phrase: learn it as a whole',kelime:'Word',ipucu:'Tap an underlined word to see how it is built and what it means.',
-  a1h:'Build the word',a1y:m=>`Which ending makes "${m}"?`,a2h:'Listen and choose',a2y:'Listen to the word and choose the ending.',
+  a1h:'Build the word',a1y:m=>`Which ending makes ${m.replace(/»\.$/,'»')}?`,a2h:'Listen and choose',a2y:'Listen to the word and choose the ending.',
   dinle1:'Listen to the word',dinle2:'Listen again',tekrar:'Try again.',sonra:'Next',bitti:'Done!',soru:(a,b)=>`Question ${a} of ${b}`,
   kok:'Root',ek:'Ending',bos:'Space for the ending',ipSesli:k=>`Look at the last vowel: ${k}.`,ipY:k=>`${k} ends in a vowel: add y.`,
-  parc:'Particle',bosP:'Space for the particle',a1yP:m=>`Choose the particle: "${m}"`,form:'Form',bosF:'Space for the form of değil',a1yA:m=>`Choose the form of <i lang="tr">değil</i>: "${m}"`,a2yA:'Listen and choose the right form of <i lang="tr">değil</i>.',a2yP:'Listen and choose the right form of <i lang="tr">mı</i>.',
-  okN:n=>`Reading ${n}`,okAfter:'After this text you can',cevAc:'Show translation',cevKapa:'Hide translation',anladin:'Did you understand the text?',title:'Turkish Master Class: Turkish by the rules'}
+  parc:'Particle',bosP:'Space for the particle',a1yP:m=>`Choose the particle: ${m}`,form:'Form',bosF:'Space for the form of değil',a1yA:m=>`Choose the form of <i lang="tr">değil</i>: ${m}`,a2yA:'Listen and choose the right form of <i lang="tr">değil</i>.',a2yP:'Listen and choose the right form of <i lang="tr">mı</i>.',
+  uilT:'Interface language',nativeText2:'',okN:n=>`Reading ${n}`,okAfter:'After this text you can',cevAc:'Show translation',cevKapa:'Hide translation',anladin:'Did you understand the text?',title:'Turkish Master Class: Turkish by the rules'}
+ ,tr:{steps:['Kural','Kelimeler','Diyalog','Test','Alıştırma'],pause:'Duraklat',resume:'Devam et',playAll:'Hepsini dinle',toList:'Derslere dön',lessons:'Dersler',
+  lessonOf:(n,N)=>`Ders ${n} / ${N}, A1`,lessonOfS:(n,N)=>`Ders ${n}, toplam ${N}, A1`,stepOf:(k,n)=>`Adım ${k}, toplam ${n}`,steps2:'Dersin adımları',logic:'Mantık',after:'Bu dersten sonra:',
+  slowL:'Yavaş dinle',slow:'Yavaş',listen:'Dinle',listenRepeat:'Dinleyin ve tekrarlayın',readBy:'Seslendiren: Dr. Furkan Kurt',more:'Dersteki diğer ifadeler',
+  dialog:'Diyalog',video:'Dersin videosu',noDialog:'Bu derste diyalog yok. Videoyu izleyin, sonra teste geçin.',
+  vidLink:(i,n)=>i===0?"YouTube'da ana video":n>2?`YouTube'da ek video ${i}`:"YouTube'da başka bir video",vidNote:"Video YouTube'da açılır ve internet bağlantısı ister.",
+  check:'Kendinizi sınayın',passNote:(g,n)=>`Dersi tamamlamak için ${n} sorudan en az ${g}${sayiEk(g,1)} doğru cevaplayın.`,right:'Doğru.',wrong:'Yanlış.',
+  finish:'Testi bitir',next:s=>'Sonraki: '+s.toLocaleLowerCase('tr'),back:'Geri',
+  iTitle:'Kurallarla<br>Türkçe',iText:'Her derste bir kural. Bütün kelimeleri öğretmeniniz seslendirdi.',iRole:'Türkçe öğretmeni',start:'Başla',
+  native:'Ana diliniz',nativeText:'Kırgızca, Kazakça ya da Özbekçeyse dersler Rusça anlatılır ve diliniz Türkçeyle karşılaştırılır.',nativeText2:'Dersler, seçtiğiniz dile göre Rusça ya da İngilizce anlatılır.',cont:'Devam',
+  sub:{ru:'Rusça',ky:'Kırgızca',kk:'Kazakça',uz:'Özbekçe',en:'İngilizce'},
+  done:(n,N)=>`${n} / ${N} tamamlandı`,hTitle:'Kurallarla Türkçe',hSub:'Ezber değil, sistem: her derste bir kural ve onun mantığı. Kelimeleri ve ifadeleri Dr. Furkan Kurt seslendiriyor.',
+  barL:(n,N)=>`${N} dersten ${n}${sayiEk(n)} tamamlandı`,course:'A1 kursu',of:(a,b)=>`${a} / ${b}`,ofS:(a,b)=>`${b} sorudan ${a}`,ofOk:(a,b)=>`${b} sorudan ${a} doğru`,review:'Tekrar',
+  foot:'Deneme sürümü. İlerlemeniz yalnızca bu cihazda saklanır.',showIntro:'Tanıtımı göster',
+  mistake:'Yanlışınız',mistakes:'Yanlışlarınız',passed:'Tamamlandı',needRev:'Tekrar gerekli',lDone:n=>`${n}. ders tamamlandı`,lRev:n=>`${n}. ders: tekrar edelim`,
+  nowYou:'Artık:',failText:(ok,t,g,diff)=>`${t} sorudan ${ok} doğru. Dersi tamamlamak için ${g} doğru gerekir. Yanlışlarınıza bakın ve testi yeniden çözün: ${diff?'sorular farklı olacak':'cevapların sırası değişecek'}.`,
+  corr:'doğru cevap',withAudio:'sesli kelime ve ifade',lessonsOf:(a,b)=>`${b} dersten ${a}${sayiEk(a)}`,nextL:n=>`Sonraki: ${n}. ders`,
+  retest:'Testi yeniden çöz',reread:'Kuralı yeniden oku',repeatW:n=>`${n}. dersin kelimelerini tekrarla`,anyway:n=>`Yine de ${n}. derse geç`,
+  smaller:'Yazıyı küçült',larger:'Yazıyı büyüt',close:'Kapat',kalip:'kalıp ifade: bir bütün olarak öğrenin',kelime:'Kelime',ipucu:'Altı çizili kelimeye dokunun: nasıl kurulduğunu ve ne anlama geldiğini görün.',
+  a1h:'Kelimeyi kurun',a1y:m=>`Eki seçin: ${m}`,a2h:'Dinleyin ve seçin',a2y:'Kelimeyi dinleyin ve eki seçin.',
+  dinle1:'Kelimeyi dinle',dinle2:'Yeniden dinle',tekrar:'Yeniden deneyin.',sonra:'Sonraki',bitti:'Bitti!',soru:(a,b)=>`Soru ${a} / ${b}`,soruS:(a,b)=>`Soru ${a}, toplam ${b}`,
+  kok:'Kök',ek:'Ek',bos:'Ekin yeri',
+  parc:'Soru eki',bosP:'Soru ekinin yeri',a1yP:m=>`Soru ekini seçin: ${m}`,form:'Biçim',bosF:'<i lang="tr">değil</i> biçiminin yeri',a1yA:m=>`<i lang="tr">değil</i> kelimesinin biçimini seçin: ${m}`,a2yA:'Dinleyin ve <i lang="tr">değil</i> kelimesinin doğru biçimini seçin.',a2yP:'Dinleyin ve soru ekinin doğru biçimini seçin.',
+  uilT:'Arayüz dili',okN:n=>`Okuma ${n}`,okAfter:'Bu metinden sonra:',cevAc:'Çeviriyi göster',cevKapa:'Çeviriyi gizle',anladin:'Metni anladınız mı?',title:'Turkish Master Class: Kurallarla Türkçe'}
 };
-function dilAyarla(){const e=en();D=e?window.DERSLER_EN:window.DERSLER;M=e?window.MANTIK_EN:window.MANTIK;T=TR[e?'en':'ru'];
-  document.documentElement.lang=e?'en':'ru';document.title=T.title;}
+// Arayüz dili (uil: ru, en, tr) T'yi, ders dili (dil: ru, ky, kk, uz, en) ders içeriğini seçer; ikisi ayrı ayardır.
+// Ders metni sayılan parçalar (karşılaştırma kutusu başlığı, Türk dilleri notu, alıştırma ipuçları) her zaman ders dilinden gelir.
+function dilAyarla(){const e=en(),u=uil(),dl=TR[e?'en':'ru'];D=e?window.DERSLER_EN:window.DERSLER;M=e?window.MANTIK_EN:window.MANTIK;
+  T=Object.assign({},TR[u]);['forYou','turkNote','ipSesli','ipY'].forEach(k=>T[k]=dl[k]);T.dl=e?'en':'ru';
+  document.documentElement.lang=u;document.title=T.title;}
+// Görünen yazı ile ekran okuyucu yazısı ayrıysa (örneğin "Ders 7 / 12" ve "Ders 7, toplam 12") görünen yazı okuyucudan gizlenir
+const gs=(v,s)=>s&&s!==v?`<span aria-hidden="true">${v}</span><span class="sr">${s}</span>`:v;
+// Türkçe arayüzde dersin dilindeki parça lang ile işaretlenir (yoksa Türkçe sesle okunur)
+const lg=h=>uil()==='tr'?`<span lang="${T.dl}">${h}</span>`:h;
 const BOY=[0.9,1,1.15,1.3];
 function boyut(){const i=store.get('boyut',1);document.documentElement.style.setProperty('--z',BOY[i]||1);return i}
 dilAyarla();boyut();
@@ -487,7 +545,7 @@ function srcs(a,kind){return (a||[]).map(x=>x[kind])}
 function header(l){
   const s=st.step, A=adimlar(l), k=A.indexOf(s);
   return `<header class="hdr">
-    <div class="top"><button class="back" data-go="home" aria-label="${T.toList}"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" stroke="#c9d3df" stroke-width="2" fill="none" stroke-linecap="round"/></svg>${T.lessons}</button><span class="meta">${T.lessonOf(l.no,N)}</span><span class="boyut"><button data-boy="-1" aria-label="${T.smaller}" ${boyut()===0?'disabled':''}>A</button><button data-boy="1" aria-label="${T.larger}" ${boyut()===BOY.length-1?'disabled':''}>A</button></span></div>
+    <div class="top"><button class="back" data-go="home" aria-label="${T.toList}"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" stroke="#c9d3df" stroke-width="2" fill="none" stroke-linecap="round"/></svg>${T.lessons}</button><span class="meta">${gs(T.lessonOf(l.no,N),T.lessonOfS&&T.lessonOfS(l.no,N))}</span><span class="boyut"><button data-boy="-1" aria-label="${T.smaller}" ${boyut()===0?'disabled':''}>A</button><button data-boy="1" aria-label="${T.larger}" ${boyut()===BOY.length-1?'disabled':''}>A</button></span></div>
     <div class="title"><span class="num" aria-hidden="true">${two(l.no)}</span><h1>${l.title}</h1></div>
     <div class="steps" role="img" style="grid-template-columns:repeat(${A.length},1fr)" aria-label="${T.stepOf(k+1,A.length)}">${A.map((_,j)=>`<div class="${j<=k?'on':''}"></div>`).join('')}</div>
     <nav class="tabs" aria-label="${T.steps2}">${A.map(i=>`<button data-step="${i}" ${i===s?'aria-current="step"':''}>${T.steps[i]}</button>`).join('')}</nav>
@@ -499,7 +557,7 @@ function logicBox(no){
 }
 function rule(l){
   const lang=dil();
-  let h=`<p class="lead"><small>${T.after}</small>${l.outcome}</p>${logicBox(l.no)}`;
+  let h=`<p class="lead"><small>${T.after}</small>${lg(l.outcome)}</p>${logicBox(l.no)}`;
   h+=l.rules.map(r=>`<section class="prose"><h3>${r.h}</h3>${r.html}</section>`).join('');
   if(l.ru) h+=`<section class="box prose"><h3>${T.forYou}</h3>${l.ru}</section>`;
   if(l.turk && TK[lang]) h+=`<section class="box tk prose"><h3>${TK[lang][1]}</h3>${tekDil(l.turk,lang)}</section>`;
@@ -561,6 +619,19 @@ function kkKapat(yavas){const w=document.getElementById('kk');if(!w)return;
 document.addEventListener('click',e=>{if(e.target.closest('[data-kkx]'))kkKapat(1)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')kkKapat(1)});
 // İpucu, öğrenci kutuyu üç kez açana kadar görünür; o sürede ekrandaki ilk altı çizili kelime üç kez hafifçe yanıp söner. Sonra ikisi de bir daha çıkmaz.
+// Arayüz dili düğmesi (yalnızca kısaltma) ve kutu biçiminde küçük liste (kök + ek kutusuyla aynı alt kutu)
+const uilDugme=()=>`<button class="uilb" data-uil="1" aria-label="${T.uilT}" aria-haspopup="dialog"><span aria-hidden="true">${uil().toUpperCase()}</span></button>`;
+function uilAc(btn){
+  kkKapat(); kkGeri=btn;
+  const w=document.createElement('div'); w.id='kk';
+  w.innerHTML=`<div class="kk-bg" data-kkx="1"></div><div class="kk" role="dialog" aria-modal="true" aria-labelledby="kkAd"><span id="kkAd" class="uilbas">${T.uilT}</span>
+    <div class="uilist">${[['ru','Русский'],['en','English'],['tr','Türkçe']].map(([k,a])=>`<button data-uilsec="${k}" lang="${k}" aria-pressed="${k===uil()}">${a}</button>`).join('')}</div>
+    <button class="btn o kkx" data-kkx="1">${T.close}</button></div>`;
+  document.body.appendChild(w); w.querySelector('[aria-pressed="true"]').focus();
+  history.pushState({n:cur,k:1},''); kkPush=true;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-uilsec]');if(!b)return;
+  store.set('uil',b.dataset.uilsec);kkKapat(1);const y=window.scrollY;st.qs=st.qs;render();window.scrollTo(0,y)});
 function ipucu(){return window.KOKEK&&store.get('ipucu',0)<3?`<p class="ipucu">${T.ipucu}</p>`:''}
 function wordRow(w,i,kind){
   const has=w.a&&w.a.length;
@@ -632,8 +703,10 @@ function practice(l){
       else dt={t:''};
     }
     const sonHarf=k=>esc(k.slice(0,-1))+'<mark>'+esc(k.slice(-1))+'</mark>';
-    let h=`<p class="say" aria-live="polite">${T.soru(d.i+1,n)}</p>`;
-    if(tur==='a1') h+=`<p class="yon">${(pc?T.a1yP:ay?T.a1yA:T.a1y)(en()?q.en:q.ru)}</p>`;
+    let h=`<p class="say" aria-live="polite">${gs(T.soru(d.i+1,n),T.soruS&&T.soruS(d.i+1,n))}</p>`;
+    // tırnak arayüzün değil dersin diline göre: Rusçada «…» (ruT), İngilizcede "…"; Türkçe arayüzde anlam dersin diliyle işaretlenir
+    const kv=m=>{const t=en()?`"${m}"`:ruT(m);return uil()==='tr'?`<span lang="${T.dl}">${t}</span>`:t};
+    if(tur==='a1') h+=`<p class="yon">${(pc?T.a1yP:ay?T.a1yA:T.a1y)(kv(en()?q.en:q.ru))}</p>`;
     else h+=`<p class="yon">${pc?T.a2yP:ay?T.a2yA:T.a2y}</p><div><button class="btn o" data-prd="1">${IC_PLAY} ${d.dinle?T.dinle2:T.dinle1}</button></div>`;
     const tuglaS=`<span class="s"><span class="sr">${ekAd}: </span>${esc(dogru)}</span>`;
     h+=`<div class="tug${ara?' pc':''}" lang="tr"><span class="r"><span class="sr">${T.kok}: </span>${dt?(dt.son?sonHarf(q.k):dt.unlu?sonUnlu(q.k):esc(q.k)):vurgu&&yan&&!d.ok?sonUnlu(q.k):esc(q.k)}</span>${d.ok?(pc?`<span class="grp">${tuglaS}<span class="qm" aria-hidden="true">?</span></span>`:tuglaS):`<span class="bos"><span class="sr">${pc?T.bosP:ay?T.bosF:T.bos}</span>_</span>`}</div>`;
@@ -670,7 +743,7 @@ function lessonView(){
 function introView(){
   const lang=dil();
   if(!st.adim) return `<div class="intro i1">
-    <div class="i1ust"><img class="ilogo" src="img/logo.png" alt=""><span>Turkish Master Class</span></div>
+    <div class="i1ust"><img class="ilogo" src="img/logo.png" alt=""><span>Turkish Master Class</span>${uilDugme()}</div>
     <div class="i1orta"><h1>${T.iTitle}</h1>
       <p>${T.iText}</p></div>
     <div class="i1alt"><div class="who"><img src="img/ogretmen-2.jpg" alt=""><span><b>Dr. Furkan Kurt</b>${T.iRole}</span></div>
@@ -678,14 +751,14 @@ function introView(){
   const D2=[['ru','Русский'],['ky','Кыргызча'],['kk','Қазақша'],['uz',"O‘zbekcha"],['en','English']];
   return `<div class="intro i2"><button class="back geri" data-ileri="0" aria-label="${T.back}"><svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" stroke="#0f2a4a" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
     <h1>${T.native}</h1>
-    <p>${T.nativeText}</p>
+    <p>${T.nativeText}</p>${T.nativeText2?`<p>${T.nativeText2}</p>`:''}
     <div class="dsec">${D2.map(([k,a])=>`<button data-lang="${k}" aria-pressed="${k===lang}"><b>${a}</b><span>${T.sub[k]}</span></button>`).join('')}</div>
     <button class="btn y" data-go="home">${T.cont}</button></div>`;
 }
 function homeView(){
   const d=done(), n=D.filter(x=>gecti(x.no)).length, lang=dil();
   return `<div class="home"><header class="hdr">
-    <div class="top"><span class="brand"><img class="logo" src="img/logo.png" alt="">Turkish Master Class</span><span class="meta">${T.done(n,N)}</span></div>
+    <div class="top"><span class="brand"><img class="logo" src="img/logo.png" alt="">Turkish Master Class</span><span class="sag"><span class="meta">${gs(T.done(n,N),uil()==='tr'?T.barL(n,N):'')}</span>${uilDugme()}</span></div>
     <h1>${T.hTitle}</h1>
     <p class="sub">${T.hSub}</p>
     <div class="bar" role="img" aria-label="${T.barL(n,N)}">${D.map(l=>`<div class="${gecti(l.no)?'on':''}"></div>`).join('')}</div>
@@ -693,13 +766,13 @@ function homeView(){
       return `<button class="langtog" data-dilac="1" aria-expanded="${ac}"><span>${T.native}: ${T.sub[lang]}</span><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>`+(ac?`<div class="seg">${LANGS.map(k=>`<button data-lang="${k}" aria-pressed="${k===lang}">${T.sub[k]}</button>`).join('')}</div>`:'')})()}</div>
   </header><main><h2>${T.course}</h2><div class="list">${D.map((l,i)=>{const r=d[l.no];
     const ps=r&&r.pass;
-    return `<button class="item ${ps?'done':''}" data-open="${i}"><span class="n">${two(l.no)}</span><span><span class="h">${l.title}</span><span class="o">${l.outcome}</span></span>${r?(ps?`<span class="st">${T.ofOk(r.best||r.s,r.t)}</span>`:`<span class="st tekrar">${T.review}</span>`):''}</button>`+okKart(l.no)}).join('')}</div>
+    return `<button class="item ${ps?'done':''}" data-open="${i}"><span class="n">${two(l.no)}</span><span><span class="h">${l.title}</span><span class="o">${lg(l.outcome)}</span></span>${r?(ps?`<span class="st">${T.ofOk(r.best||r.s,r.t)}</span>`:`<span class="st tekrar">${T.review}</span>`):''}</button>`+okKart(l.no)}).join('')}</div>
   <p class="foot">${T.foot}</p><button class="link" data-intro="1">${T.showIntro}</button></main></div>`;
 }
 // Okuma metinleri (icerik/okuma): dersten sonra ayrı kart, ders sayılmaz, puan tutulmaz.
 const OKU=()=>window.OKUMA||[];
 const KITAP='<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M15 8c-3-2.2-7-2.6-11-1.6v16c4-1 8-.6 11 1.6 3-2.2 7-2.6 11-1.6v-16c-4-1-8-.6-11 1.6z"/><path d="M15 8v16"/></svg>';
-function okKart(no){return OKU().map((o,i)=>o.sonra!==no?'':`<button class="item okk" data-oku="${i}"><span class="n">${KITAP}</span><span><span class="h">${T.okN(o.no)}: <span lang="tr">${esc(o.title)}</span></span><span class="o">${o.out[en()?'en':'ru']}</span></span></button>`).join('')}
+function okKart(no){return OKU().map((o,i)=>o.sonra!==no?'':`<button class="item okk" data-oku="${i}"><span class="n">${KITAP}</span><span><span class="h">${T.okN(o.no)}: <span lang="tr">${esc(o.title)}</span></span><span class="o">${lg(o.out[en()?'en':'ru'])}</span></span></button>`).join('')}
 function okL(){const o=OKU()[st.o];return {no:o.sonra,words:[],more:[],dialog:o.lines.map(x=>({who:x.who,tr:x.tr,a:x.a?[x.a]:[]}))}}
 function okumaView(){
   const o=OKU()[st.o], d=en()?'en':'ru', A=st.oa||(st.oa={}), names=[...new Set(o.lines.map(x=>x.who))];
@@ -713,7 +786,7 @@ function okumaView(){
     <div class="top"><button class="back" data-go="home" aria-label="${T.toList}"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" stroke="#c9d3df" stroke-width="2" fill="none" stroke-linecap="round"/></svg>${T.lessons}</button><span class="meta">${T.okN(o.no)}</span><span class="boyut"><button data-boy="-1" aria-label="${T.smaller}" ${boyut()===0?'disabled':''}>A</button><button data-boy="1" aria-label="${T.larger}" ${boyut()===BOY.length-1?'disabled':''}>A</button></span></div>
     <div class="title"><span class="num okn" aria-hidden="true">${KITAP}</span><h1 lang="tr">${esc(o.title)}</h1></div>
   </header><main class="oku">
-    <p class="lead"><small>${T.okAfter}</small>${o.out[d]}</p>
+    <p class="lead"><small>${T.okAfter}</small>${lg(o.out[d])}</p>
     <p class="sahne">${o.scene[d]}</p>
     <div class="top okb"><button class="btn y hep" data-all="1" aria-pressed="false">${IC_PLAY}<span>${T.playAll}</span></button><button class="btn o cev" data-cev="1" aria-pressed="${!!st.cev}">${st.cev?T.cevKapa:T.cevAc}</button></div>${ipucu()}
     <div class="chat">${satirlar}</div>
@@ -732,8 +805,8 @@ function endView(){
     <img class="logo" src="img/logo.png" alt="" style="align-self:flex-start">
     <div class="check"><svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="#0f2a4a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${gec?T.passed:T.needRev}">${ikon}</svg></div>
     <h1>${gec?T.lDone(l.no):T.lRev(l.no)}</h1>
-    <p class="sub">${gec?T.nowYou(l.outcome):T.failText(ok,t,GECME,l.test.length>t)}</p></header>
-  <main><div class="stats"><div><b>${T.of(ok,t)}</b><span>${T.corr}</span></div><div><b>${nw}</b><span>${T.withAudio}</span></div></div>
+    <p class="sub">${gec?(uil()==='tr'?`<span class="bs">${T.nowYou}</span>${lg(l.outcome)}`:T.nowYou(l.outcome)):T.failText(ok,t,GECME,l.test.length>t)}</p></header>
+  <main><div class="stats"><div><b>${gs(T.of(ok,t),T.ofS&&T.ofS(ok,t))}</b><span>${T.corr}</span></div><div><b>${nw}</b><span>${T.withAudio}</span></div></div>
   ${hata}${bar}
   </main><footer class="colfoot">
   ${gec?(nx?`<button class="btn y nx" data-open="${st.l+1}"><small>${T.nextL(nx.no)}</small>${nx.title}</button>`:`<button class="btn y" data-go="home">${T.toList}</button>`)
@@ -788,6 +861,7 @@ addEventListener('scroll',()=>{if(kRaf)return;kRaf=requestAnimationFrame(()=>{kR
 addEventListener('resize',baslikOlc);
 app.addEventListener('click',e=>{
   let b=e.target.closest('button')||e.target.closest('.bub.kb'); if(!b) return;
+  if(b.dataset.uil){uilAc(b);return}
   if(b.dataset.kw){kkAc(b.dataset.kw,b);return}
   if(b.classList.contains('pi')) b=b.closest('.bub.kb');
   const l=st.view==='okuma'?okL():D[st.l];
@@ -802,7 +876,7 @@ app.addEventListener('click',e=>{
   if(b.dataset.retest){st={view:'lesson',l:st.l,step:3,ans:{}};render();return}
   if(b.dataset.rule){st={view:'lesson',l:st.l,step:0,ans:{}};render();return}
   if(b.dataset.dilac){st.dilAcik=!(st.dilAcik===undefined?store.get('lang',null)===null:st.dilAcik);const y=window.scrollY;render();window.scrollTo(0,y);return}
-  if(b.dataset.lang){store.set('lang',b.dataset.lang);if(st.view!=='intro')st.qs=null;if(st.view==='home')st.dilAcik=false;render();return}
+  if(b.dataset.lang){if(store.get('uil',null)===null)store.set('uil',uil());store.set('lang',b.dataset.lang);if(st.view!=='intro')st.qs=null;if(st.view==='home')st.dilAcik=false;render();return}
   if(b.dataset.boy){const i=Math.max(0,Math.min(BOY.length-1,boyut()+ +b.dataset.boy));store.set('boyut',i);boyut();const y=window.scrollY;render();window.scrollTo(0,y);return}
   if(b.dataset.step!==undefined){st.step=+b.dataset.step;render();return}
   if(b.dataset.repeat){st={view:'lesson',l:st.l,step:1,ans:{}};render();return}
